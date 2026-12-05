@@ -1,0 +1,13 @@
+{
+  "name": "crm-eletrico",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build-css": "@tailwindcss/cli -i ./static/css/input.css -o ./static/css/output.css",
+    "watch-css": "@tailwindcss/cli -i ./static/css/input.css -o ./static/css/output.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.0",
+    "tailwindcss": "^4.1.0"
+  }
+}
