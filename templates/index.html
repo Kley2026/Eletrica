@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Visão geral | CRM Elétrico{% endblock %}
+{% block content %}
+<section class="welcome-panel">
+  <div><p class="eyebrow">PAINEL DE CONTROLE</p><h1>Bem-vindo ao CRM Elétrico</h1><p class="welcome-copy">Organize seus clientes, produtos, serviços, orçamentos e propostas em um só lugar.</p></div>
+  <div class="welcome-actions"><a class="btn btn-light" href="{{ url_for('main.cliente_novo') }}">＋ Novo cliente</a><a class="btn btn-light" href="{{ url_for('main.catalogo_novo') }}">＋ Novo item</a></div>
+</section>
+<section class="stats-grid">
+  <article class="stat-card"><span class="stat-icon">♙</span><div><p>Clientes cadastrados</p><strong>{{ total_clientes }}</strong><small>Registros na sua base</small></div></article>
+  <article class="stat-card"><span class="stat-icon">▦</span><div><p>Produtos cadastrados</p><strong>{{ total_produtos }}</strong><small>Materiais no catálogo</small></div></article>
+  <article class="stat-card"><span class="stat-icon">⚡</span><div><p>Serviços cadastrados</p><strong>{{ total_servicos }}</strong><small>Serviços e mão de obra</small></div></article>
+</section>
+<section class="content-card">
+  <div class="section-heading"><div><p class="eyebrow">CADASTROS</p><h2>Clientes recentes</h2></div><div class="heading-actions"><a class="text-link" href="{{ url_for('main.clientes_lista') }}">Ver clientes →</a><a class="text-link" href="{{ url_for('main.catalogo_lista') }}">Abrir catálogo →</a></div></div>
+  {% if recentes %}
+  <div class="table-wrap"><table class="data-table"><thead><tr><th>Cliente</th><th>Tipo</th><th>CPF / CNPJ</th><th>Cidade</th><th></th></tr></thead><tbody>
+  {% for cliente in recentes %}<tr><td><a class="table-primary" href="{{ url_for('main.cliente_detalhe', cliente_id=cliente.id) }}">{{ cliente.nome }}</a><span class="table-secondary">{{ cliente.email or 'Sem e-mail informado' }}</span></td><td>{{ 'Pessoa jurídica' if cliente.tipo_pessoa == 'PJ' else 'Pessoa física' }}</td><td>{{ cliente.documento or '—' }}</td><td>{{ cliente.cidade or '—' }}</td><td><a class="row-action" href="{{ url_for('main.cliente_detalhe', cliente_id=cliente.id) }}">Abrir</a></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty-state"><span class="empty-icon">♙</span><h3>Sua base de clientes está vazia</h3><p>Cadastre o primeiro cliente para começar a organizar seus atendimentos.</p><a class="btn btn-primary" href="{{ url_for('main.cliente_novo') }}">Cadastrar primeiro cliente</a></div>{% endif %}
+</section>
+{% endblock %}

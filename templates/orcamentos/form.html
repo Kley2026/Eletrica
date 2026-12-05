@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} | CRM Elétrico{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">COMERCIAL • PROPOSTA</p><h1>{{ titulo }}</h1><p class="page-subtitle">Selecione o cliente, adicione materiais e serviços e confira os totais.</p></div><a class="btn btn-outline" href="{{ url_for('main.orcamento_detalhe', orcamento_id=orcamento.id) if orcamento else url_for('main.orcamentos_lista') }}">Voltar</a></div>
+<form method="post" class="content-card form-card orcamento-form" novalidate>
+  {{ form.hidden_tag() }}
+  <section class="form-section"><div class="form-section-heading"><span class="section-number">01</span><div><h2>Dados do orçamento</h2><p>Identifique o cliente e as condições gerais desta proposta.</p></div></div>
+    <div class="form-grid">
+      <div class="form-field span-2"><label for="cliente_id">Cliente <em>*</em></label>{{ form.cliente_id(id="cliente_id", class="form-control") }}{% for error in form.cliente_id.errors %}<small class="field-error">{{ error }}</small>{% endfor %}{% if not clientes %}<small class="field-error">Você precisa cadastrar um cliente antes de criar um orçamento. <a href="{{ url_for('main.cliente_novo') }}">Cadastrar cliente</a>.</small>{% endif %}</div>
+      <div class="form-field"><label for="data_emissao">Data de emissão <em>*</em></label>{{ form.data_emissao(id="data_emissao", class="form-control") }}{% for error in form.data_emissao.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="form-field"><label for="data_validade">Validade da proposta</label>{{ form.data_validade(id="data_validade", class="form-control") }}{% for error in form.data_validade.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="form-field"><label for="status">Situação</label>{{ form.status(id="status", class="form-control") }}{% for error in form.status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="form-field"><label for="condicoes_pagamento">Condições de pagamento</label>{{ form.condicoes_pagamento(id="condicoes_pagamento", class="form-control", placeholder="Ex.: 50% na entrada e 50% na conclusão") }}{% for error in form.condicoes_pagamento.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="form-field"><label for="prazo_entrega">Prazo de execução / entrega</label>{{ form.prazo_entrega(id="prazo_entrega", class="form-control", placeholder="Ex.: 5 dias úteis após aprovação") }}{% for error in form.prazo_entrega.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+    </div>
+  </section>
+  <section class="form-section"><div class="form-section-heading"><span class="section-number">02</span><div><h2>Produtos e serviços</h2><p>Os itens vêm do catálogo. Você pode ajustar a quantidade e o preço unitário neste orçamento.</p></div></div>
+    {% if not catalogo_json %}<div class="notice-warning">Seu catálogo ainda está vazio. Cadastre pelo menos um produto ou serviço antes de montar um orçamento. <a href="{{ url_for('main.catalogo_novo') }}">Cadastrar item</a>.</div>{% endif %}
+    <div class="line-items-wrap"><table class="line-items-table"><thead><tr><th>Produto / serviço</th><th>Un.</th><th>Quantidade</th><th>Preço unitário (R$)</th><th>Total (R$)</th><th></th></tr></thead><tbody id="linhas-orcamento"></tbody></table></div>
+    <div class="line-items-actions"><button class="btn btn-outline" type="button" id="adicionar-linha" {% if not catalogo_json %}disabled{% endif %}>＋ Adicionar item</button><span class="field-hint">Os preços são copiados do catálogo e podem ser ajustados para esta proposta.</span></div>
+    <div class="totals-panel"><div class="form-field discount-field"><label for="desconto_percentual">Desconto (%)</label>{{ form.desconto_percentual(id="desconto_percentual", class="form-control", inputmode="decimal") }}{% for error in form.desconto_percentual.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div><div class="totals-values"><div><span>Subtotal</span><strong id="orcamento-subtotal">R$ 0,00</strong></div><div><span>Desconto</span><strong id="orcamento-desconto">R$ 0,00</strong></div><div class="grand-total"><span>Total do orçamento</span><strong id="orcamento-total">R$ 0,00</strong></div></div></div>
+  </section>
+  <section class="form-section"><div class="form-section-heading"><span class="section-number">03</span><div><h2>Observações e escopo</h2><p>Inclua detalhes importantes para a execução ou apresentação da proposta.</p></div></div>
+    <div class="form-grid"><div class="form-field span-2"><label for="observacoes">Observações</label>{{ form.observacoes(id="observacoes", class="form-control textarea-control", rows="4", placeholder="Descreva escopo, materiais inclusos, exclusões ou outras condições...") }}{% for error in form.observacoes.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div></div>
+  </section>
+  <div class="form-actions"><a class="btn btn-outline" href="{{ url_for('main.orcamento_detalhe', orcamento_id=orcamento.id) if orcamento else url_for('main.orcamentos_lista') }}">Cancelar</a><button class="btn btn-primary" type="submit">{{ 'Salvar alterações' if orcamento else 'Salvar orçamento' }}</button></div>
+</form>
+<script type="application/json" id="catalogo-data">{{ catalogo_json|tojson }}</script>
+<script type="application/json" id="linhas-iniciais">{{ linhas_iniciais|tojson }}</script>
+<script>
+(() => {
+  const catalogo = JSON.parse(document.getElementById('catalogo-data').textContent || '[]');
+  const iniciais = JSON.parse(document.getElementById('linhas-iniciais').textContent || '[]');
+  const corpo = document.getElementById('linhas-orcamento');
+  const moeda = new Intl.NumberFormat('pt-BR', {style:'currency', currency:'BRL'});
+  const decimal = (v) => { const s=String(v ?? '').trim().replace(/R\$|\s/g,''); if(!s) return 0; const n=s.includes(',') ? s.replace(/\./g,'').replace(',','.') : s; const parsed=Number(n); return Number.isFinite(parsed) ? parsed : 0; };
+  const criarLinha = (linha={}) => {
+    const tr=document.createElement('tr'); tr.className='line-item-row';
+    const tdItem=document.createElement('td'); const sel=document.createElement('select'); sel.name='item_catalogo_id'; sel.className='form-control item-select';
+    const vazio=document.createElement('option'); vazio.value=''; vazio.textContent='Selecione um item'; sel.appendChild(vazio);
+    const selecionado=String(linha.item_id || '');
+    catalogo.forEach(item => { const opt=document.createElement('option'); opt.value=String(item.id); const label=(item.tipo==='PRODUTO'?'Produto':'Serviço')+' · '+item.nome+(item.codigo?' ('+item.codigo+')':''); opt.textContent=label; opt.dataset.unidade=item.unidade; opt.dataset.preco=item.preco_venda; opt.disabled=!item.ativo && String(item.id)!==selecionado; if(!item.ativo) opt.textContent+=' — Inativo'; if(String(item.id)===selecionado) opt.selected=true; sel.appendChild(opt); });
+    tdItem.appendChild(sel); tdItem.className='item-name-cell';
+    const tdUn=document.createElement('td'); tdUn.className='unit-cell'; tdUn.textContent='—';
+    const tdQtd=document.createElement('td'); const qtd=document.createElement('input'); qtd.type='number'; qtd.name='quantidade'; qtd.min='0.001'; qtd.step='0.001'; qtd.value=linha.quantidade || '1'; qtd.className='form-control quantity-input'; qtd.required=true; tdQtd.appendChild(qtd);
+    const tdPreco=document.createElement('td'); const preco=document.createElement('input'); preco.type='text'; preco.name='preco_unitario'; preco.inputMode='decimal'; preco.placeholder='0,00'; preco.value=linha.preco_unitario || ''; preco.className='form-control price-input'; preco.required=true; tdPreco.appendChild(preco);
+    const tdTotal=document.createElement('td'); tdTotal.className='line-total'; tdTotal.textContent='R$ 0,00';
+    const tdAcao=document.createElement('td'); const remover=document.createElement('button'); remover.type='button'; remover.className='remove-line'; remover.textContent='×'; remover.setAttribute('aria-label','Remover item'); tdAcao.appendChild(remover);
+    tr.append(tdItem,tdUn,tdQtd,tdPreco,tdTotal,tdAcao); corpo.appendChild(tr);
+    const atualizarUnidade=()=>{ const opt=sel.options[sel.selectedIndex]; tdUn.textContent=opt?.dataset.unidade || '—'; };
+    sel.addEventListener('change',()=>{ const opt=sel.options[sel.selectedIndex]; if(opt?.dataset.preco) preco.value=Number(opt.dataset.preco).toFixed(2).replace('.',','); atualizarUnidade(); calcular(); });
+    [qtd,preco].forEach(el=>el.addEventListener('input',calcular));
+    remover.addEventListener('click',()=>{tr.remove(); calcular();});
+    if(selecionado){ const it=catalogo.find(x=>String(x.id)===selecionado); if(it && !preco.value) preco.value=Number(it.preco_venda).toFixed(2).replace('.',','); }
+    atualizarUnidade(); calcular();
+  };
+  const calcular=()=>{
+    let subtotal=0; corpo.querySelectorAll('tr').forEach(tr=>{ const qtd=decimal(tr.querySelector('[name="quantidade"]').value); const preco=decimal(tr.querySelector('[name="preco_unitario"]').value); const total=qtd*preco; subtotal+=total; tr.querySelector('.line-total').textContent=moeda.format(total); });
+    const descontoPct=Math.min(100,Math.max(0,decimal(document.getElementById('desconto_percentual').value))); const desconto=subtotal*descontoPct/100;
+    document.getElementById('orcamento-subtotal').textContent=moeda.format(subtotal); document.getElementById('orcamento-desconto').textContent=moeda.format(desconto); document.getElementById('orcamento-total').textContent=moeda.format(subtotal-desconto);
+  };
+  document.getElementById('adicionar-linha').addEventListener('click',()=>criarLinha());
+  document.getElementById('desconto_percentual').addEventListener('input',calcular);
+  (iniciais.length?iniciais:[{}]).forEach(criarLinha);
+})();
+</script>
+{% endblock %}

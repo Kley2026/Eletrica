@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} | CRM Elétrico{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">CATÁLOGO DE MATERIAIS E SERVIÇOS</p><h1>{{ titulo }}</h1><p class="page-subtitle">Informe a identificação, unidade e valores do item.</p></div><a class="btn btn-outline" href="{{ url_for('main.catalogo_detalhe', item_id=item.id) if item else url_for('main.catalogo_lista') }}">Voltar</a></div>
+<form method="post" class="content-card form-card" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="form-section"><div class="form-section-heading"><span class="section-number">01</span><div><h2>Identificação do item</h2><p>Classifique o cadastro e informe como ele será reconhecido no catálogo.</p></div></div>
+    <div class="form-grid">
+      <div class="form-field"><label for="tipo">Tipo de item <em>*</em></label>{{ form.tipo(id="tipo", class="form-control") }}{% for error in form.tipo.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="form-field"><label for="codigo">Código / Referência</label>{{ form.codigo(id="codigo", class="form-control", placeholder="Ex.: CAB-2,5 ou MO-001") }}{% for error in form.codigo.errors %}<small class="field-error">{{ error }}</small>{% endfor %}<small class="field-hint">Opcional, mas não pode ser repetido.</small></div>
+      <div class="form-field span-2"><label for="nome">Nome do item <em>*</em></label>{{ form.nome(id="nome", class="form-control", placeholder="Ex.: Cabo flexível 2,5 mm² / Instalação de tomada") }}{% for error in form.nome.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="form-field"><label for="categoria">Categoria</label>{{ form.categoria(id="categoria", class="form-control", placeholder="Ex.: Cabos, iluminação, instalação") }}{% for error in form.categoria.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="form-field"><label for="unidade">Unidade de medida <em>*</em></label>{{ form.unidade(id="unidade", class="form-control") }}{% for error in form.unidade.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="form-field span-2"><label for="descricao">Descrição complementar</label>{{ form.descricao(id="descricao", class="form-control textarea-control", rows="3", placeholder="Especificações técnicas, aplicação ou escopo do serviço...") }}{% for error in form.descricao.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+    </div>
+  </div>
+  <div class="form-section"><div class="form-section-heading"><span class="section-number">02</span><div><h2>Custos e preços</h2><p>Valores em reais. Digite com vírgula ou ponto decimal, por exemplo: 125,50.</p></div></div>
+    <div class="form-grid">
+      <div class="form-field"><label for="preco_custo">Preço de custo (R$) <em>*</em></label>{{ form.preco_custo(id="preco_custo", class="form-control", placeholder="0,00", inputmode="decimal") }}{% for error in form.preco_custo.errors %}<small class="field-error">{{ error }}</small>{% endfor %}<small class="field-hint">Para serviços, pode ser o custo estimado da mão de obra.</small></div>
+      <div class="form-field"><label for="preco_venda">Preço de venda (R$) <em>*</em></label>{{ form.preco_venda(id="preco_venda", class="form-control", placeholder="0,00", inputmode="decimal") }}{% for error in form.preco_venda.errors %}<small class="field-error">{{ error }}</small>{% endfor %}<small class="field-hint">Valor unitário que será considerado nos orçamentos.</small></div>
+      <div class="form-field"><label for="status">Situação <em>*</em></label>{{ form.status(id="status", class="form-control") }}{% for error in form.status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+    </div>
+  </div>
+  <div class="form-actions"><a class="btn btn-outline" href="{{ url_for('main.catalogo_detalhe', item_id=item.id) if item else url_for('main.catalogo_lista') }}">Cancelar</a><button class="btn btn-primary" type="submit">{{ 'Salvar alterações' if item else 'Salvar item' }}</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Orçamentos | CRM Elétrico{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">GESTÃO COMERCIAL</p><h1>Orçamentos</h1><p class="page-subtitle">Monte propostas com clientes, produtos e serviços do seu cadastro.</p></div><a class="btn btn-primary" href="{{ url_for('main.orcamento_novo') }}">＋ Novo orçamento</a></div>
+<section class="content-card">
+  <form class="commercial-filters" method="get">
+    <div class="search-field commercial-search"><span>⌕</span><input type="search" name="q" value="{{ busca }}" placeholder="Buscar por número ou cliente..." aria-label="Buscar orçamento"></div>
+    <select class="form-control" name="status" aria-label="Filtrar por situação"><option value="">Todas as situações</option>{% for codigo, rotulo in [('RASCUNHO','Rascunho'),('ENVIADO','Enviado'),('APROVADO','Aprovado'),('RECUSADO','Recusado'),('CANCELADO','Cancelado')] %}<option value="{{ codigo }}" {% if status == codigo %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}</select>
+    <select class="form-control" name="cliente_id" aria-label="Filtrar por cliente"><option value="">Todos os clientes</option>{% for cliente in clientes_filtro %}<option value="{{ cliente.id }}" {% if cliente_id|string == cliente.id|string %}selected{% endif %}>{{ cliente.nome_fantasia or cliente.nome }}</option>{% endfor %}</select>
+    <label class="date-filter"><span>Emissão de</span><input class="form-control" type="date" name="data_inicio" value="{{ data_inicio }}"></label>
+    <label class="date-filter"><span>Até</span><input class="form-control" type="date" name="data_fim" value="{{ data_fim }}"></label>
+    <button class="btn btn-outline" type="submit">Filtrar</button>
+    {% if busca or status or cliente_id or data_inicio or data_fim %}<a class="btn btn-outline" href="{{ url_for('main.orcamentos_lista') }}">Limpar</a>{% endif %}
+  </form>
+  <p class="list-summary">{{ orcamentos|length }} orçamento(s) encontrado(s). Os filtros consideram cliente, situação e data de emissão.</p>
+  {% if orcamentos %}
+  <div class="table-wrap"><table class="data-table orcamento-table"><thead><tr><th>Número</th><th>Cliente</th><th>Emissão</th><th>Validade</th><th>Situação</th><th>Total</th><th></th></tr></thead><tbody>
+    {% for orcamento in orcamentos %}<tr>
+      <td><a class="table-primary" href="{{ url_for('main.orcamento_detalhe', orcamento_id=orcamento.id) }}">{{ orcamento.numero or ('#' ~ orcamento.id) }}</a></td>
+      <td><span class="table-primary">{{ orcamento.cliente.nome_fantasia or orcamento.cliente.nome }}</span><small class="table-secondary">{{ orcamento.cliente.documento or '' }}</small></td>
+      <td>{{ orcamento.data_emissao.strftime('%d/%m/%Y') }}</td><td>{{ orcamento.data_validade.strftime('%d/%m/%Y') if orcamento.data_validade else '—' }}</td>
+      <td><span class="status-pill status-{{ orcamento.status|lower }}">{{ orcamento.status_label }}</span></td><td class="money-cell">{{ orcamento.total|brl }}</td>
+      <td><a class="row-action" href="{{ url_for('main.orcamento_detalhe', orcamento_id=orcamento.id) }}">Abrir</a></td>
+    </tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty-state"><div class="empty-icon">▤</div><h3>Nenhum orçamento encontrado</h3><p>{% if busca or status %}Experimente alterar os filtros.{% else %}Crie seu primeiro orçamento usando os clientes e itens já cadastrados.{% endif %}</p>{% if not busca and not status %}<a class="btn btn-primary" href="{{ url_for('main.orcamento_novo') }}">Criar primeiro orçamento</a>{% endif %}</div>{% endif %}
+</section>
+{% endblock %}

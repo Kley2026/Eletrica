@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ orcamento.numero }} | CRM Elétrico{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">ORÇAMENTO COMERCIAL</p><h1>{{ orcamento.numero }}</h1><p class="page-subtitle">Criado em {{ orcamento.data_emissao.strftime('%d/%m/%Y') }} para {{ orcamento.cliente.nome_fantasia or orcamento.cliente.nome }}.</p></div><div class="heading-actions"><a class="btn btn-outline" href="{{ url_for('main.orcamentos_lista') }}">Voltar à lista</a><a class="btn btn-outline" href="{{ url_for('main.orcamento_editar', orcamento_id=orcamento.id) }}">Editar orçamento</a><form method="post" action="{{ url_for('main.proposta_gerar', orcamento_id=orcamento.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary" type="submit">Gerar proposta em PDF</button></form></div></div>
+<div class="details-layout orcamento-details-layout"><section class="content-card"><div class="section-heading"><h2>Itens do orçamento</h2><span class="status-pill status-{{ orcamento.status|lower }}">{{ orcamento.status_label }}</span></div>
+  <div class="table-wrap"><table class="data-table orcamento-detail-table"><thead><tr><th>Descrição</th><th>Un.</th><th>Qtd.</th><th>Valor unitário</th><th>Total</th></tr></thead><tbody>{% for item in orcamento.itens %}<tr><td><strong class="detail-item-name">{{ item.descricao }}</strong><small class="table-secondary">{{ item.codigo or item.tipo_label }}</small></td><td>{{ item.unidade }}</td><td>{{ ('%.3f'|format(item.quantidade)).rstrip('0').rstrip('.')|replace('.', ',') }}</td><td>{{ item.preco_unitario|brl }}</td><td class="money-cell">{{ item.valor_total|brl }}</td></tr>{% endfor %}</tbody></table></div>
+  <div class="detail-totals"><div><span>Subtotal</span><strong>{{ orcamento.subtotal|brl }}</strong></div><div><span>Desconto ({{ ('%.2f'|format(orcamento.desconto_percentual)).replace('.', ',') }}%)</span><strong>{{ orcamento.valor_desconto|brl }}</strong></div><div class="grand-total"><span>Total</span><strong>{{ orcamento.total|brl }}</strong></div></div>
+  {% if orcamento.observacoes %}<div class="extra-notes"><h3>Observações e escopo</h3><p>{{ orcamento.observacoes }}</p></div>{% endif %}
+</section><aside class="content-card side-card"><p class="eyebrow">CLIENTE</p><h3>{{ orcamento.cliente.nome_fantasia or orcamento.cliente.nome }}</h3><p class="side-copy">{{ orcamento.cliente.documento or 'Documento não informado' }}<br>{{ orcamento.cliente.email or '' }}<br>{{ orcamento.cliente.telefone or '' }}</p><div class="side-separator"></div><div class="detail-meta"><span>Validade</span><strong>{{ orcamento.data_validade.strftime('%d/%m/%Y') if orcamento.data_validade else 'Não definida' }}</strong></div><div class="detail-meta"><span>Pagamento</span><strong>{{ orcamento.condicoes_pagamento or 'A combinar' }}</strong></div><div class="detail-meta"><span>Prazo</span><strong>{{ orcamento.prazo_entrega or 'A combinar' }}</strong></div><form method="post" action="{{ url_for('main.orcamento_alterar_status', orcamento_id=orcamento.id) }}" class="status-update-form">
+  {{ status_form.hidden_tag() }}
+  <label for="status">Atualizar situação</label>
+  {{ status_form.status(id="status", class="form-control") }}
+  <button class="btn btn-outline btn-full" type="submit">Salvar situação</button>
+</form>
+<div class="side-separator"></div>
+<form method="post" action="{{ url_for('main.orcamento_excluir', orcamento_id=orcamento.id) }}" onsubmit="return confirm('Excluir este orçamento e seus itens? Esta ação não pode ser desfeita.');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger btn-full" type="submit">Excluir orçamento</button></form></aside></div>
+
+
+<section class="content-card proposal-history-card">
+  <div class="section-heading"><div><p class="eyebrow">FASE 6 · DOCUMENTOS</p><h2>Propostas geradas</h2><p class="page-subtitle">Histórico dos arquivos PDF vinculados a este orçamento.</p></div><a class="text-link" href="{{ url_for('main.propostas_lista') }}">Ver todas as propostas</a></div>
+  {% if orcamento.propostas %}<div class="table-wrap"><table class="data-table"><thead><tr><th>Proposta</th><th>Data de geração</th><th>Arquivo</th></tr></thead><tbody>{% for proposta in orcamento.propostas %}<tr><td><strong class="table-primary">{{ proposta.numero }}</strong></td><td>{{ proposta.gerada_em.strftime('%d/%m/%Y %H:%M') }}</td><td><a class="row-action" href="{{ url_for('main.proposta_pdf', proposta_id=proposta.id) }}">Baixar PDF</a></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="side-copy">Ainda não há PDFs gerados para este orçamento.</p>{% endif %}
+</section>
+
+<section class="content-card followup-card">
+  <div class="section-heading"><div><p class="eyebrow">RELACIONAMENTO COM O CLIENTE</p><h2>Histórico de acompanhamento</h2><p class="page-subtitle">Registre ligações, mensagens, reuniões e próximas ações relacionadas a esta proposta.</p></div></div>
+  <div class="followup-layout">
+    <form method="post" action="{{ url_for('main.orcamento_registrar_acompanhamento', orcamento_id=orcamento.id) }}" class="followup-form">
+      {{ acompanhamento_form.hidden_tag() }}
+      <div class="form-field"><label for="canal">Canal de contato</label>{{ acompanhamento_form.canal(id="canal", class="form-control") }}{% for error in acompanhamento_form.canal.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="form-field"><label for="data_contato">Data do contato</label>{{ acompanhamento_form.data_contato(id="data_contato", class="form-control") }}{% for error in acompanhamento_form.data_contato.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="form-field followup-wide"><label for="descricao">Resumo do contato / negociação</label>{{ acompanhamento_form.descricao(id="descricao", class="form-control textarea-control", rows="3", placeholder="Ex.: Cliente solicitou prazo maior para aprovação...") }}{% for error in acompanhamento_form.descricao.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="form-field"><label for="proxima_acao">Próxima ação</label>{{ acompanhamento_form.proxima_acao(id="proxima_acao", class="form-control", placeholder="Ex.: Ligar para confirmar") }}{% for error in acompanhamento_form.proxima_acao.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="form-field"><label for="data_proxima_acao">Data da próxima ação</label>{{ acompanhamento_form.data_proxima_acao(id="data_proxima_acao", class="form-control") }}{% for error in acompanhamento_form.data_proxima_acao.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="form-actions followup-actions"><button class="btn btn-primary" type="submit">Registrar acompanhamento</button></div>
+    </form>
+    <div class="followup-history">
+      {% if orcamento.acompanhamentos %}
+        {% for registro in orcamento.acompanhamentos %}
+        <article class="timeline-entry">
+          <div class="timeline-marker"></div>
+          <div class="timeline-content">
+            <div class="timeline-heading"><strong>{{ registro.canal_label }}</strong><time>{{ registro.data_contato.strftime('%d/%m/%Y') }}</time></div>
+            <p>{{ registro.descricao }}</p>
+            {% if registro.proxima_acao %}<div class="next-action"><strong>Próxima ação:</strong> {{ registro.proxima_acao }}{% if registro.data_proxima_acao %} · {{ registro.data_proxima_acao.strftime('%d/%m/%Y') }}{% endif %}</div>{% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state compact-empty"><div class="empty-icon">↗</div><h3>Nenhum acompanhamento registrado</h3><p>Registre o primeiro contato para manter o histórico desta negociação.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

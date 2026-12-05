@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Gestão comercial | CRM Elétrico{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">PAINEL DE NEGÓCIOS</p><h1>Gestão comercial</h1><p class="page-subtitle">Acompanhe propostas, valores em negociação, aprovações e próximos contatos.</p></div><a class="btn btn-primary" href="{{ url_for('main.orcamento_novo') }}">＋ Novo orçamento</a></div>
+
+<section class="stats-grid commercial-stats">
+  <article class="stat-card"><span class="stat-icon">▤</span><div><p>Orçamentos registrados</p><strong>{{ total_orcamentos }}</strong><small>Todos os períodos</small></div></article>
+  <article class="stat-card"><span class="stat-icon">◷</span><div><p>Em negociação</p><strong>{{ total_em_aberto }}</strong><small>{{ valor_em_aberto|brl }} em aberto</small></div></article>
+  <article class="stat-card"><span class="stat-icon">✓</span><div><p>Orçamentos aprovados</p><strong>{{ total_aprovados }}</strong><small>{{ valor_aprovado|brl }} aprovados</small></div></article>
+  <article class="stat-card"><span class="stat-icon">％</span><div><p>Taxa de aprovação</p><strong>{{ taxa_aprovacao|percentual }}</strong><small>Sobre propostas respondidas</small></div></article>
+</section>
+
+<section class="commercial-value-row">
+  <article class="value-panel"><span>Valor total não cancelado</span><strong>{{ valor_total|brl }}</strong><small>Soma dos orçamentos, sem os cancelados</small></article>
+  <article class="value-panel"><span>Valor em negociação</span><strong>{{ valor_em_aberto|brl }}</strong><small>Rascunhos e propostas enviadas</small></article>
+  <article class="value-panel"><span>Valor aprovado</span><strong>{{ valor_aprovado|brl }}</strong><small>Propostas marcadas como aprovadas</small></article>
+</section>
+
+<div class="commercial-grid">
+  <section class="content-card">
+    <div class="section-heading"><div><p class="eyebrow">FUNIL COMERCIAL</p><h2>Orçamentos por situação</h2></div><a class="text-link" href="{{ url_for('main.orcamentos_lista') }}">Ver todos →</a></div>
+    {% set max_status = status_counts.values()|max if status_counts else 0 %}
+    <div class="status-breakdown">
+      {% for codigo, rotulo, classe in [('RASCUNHO','Rascunho','draft'),('ENVIADO','Enviado','sent'),('APROVADO','Aprovado','approved'),('RECUSADO','Recusado','rejected'),('CANCELADO','Cancelado','cancelled')] %}
+      <div class="status-breakdown-row"><div class="status-breakdown-label"><span>{{ rotulo }}</span><strong>{{ status_counts[codigo] }}</strong></div><div class="status-track"><div class="status-bar status-bar-{{ classe }}" style="width: {{ (status_counts[codigo] / max_status * 100) if max_status else 0 }}%"></div></div></div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="content-card">
+    <div class="section-heading"><div><p class="eyebrow">ATENÇÃO</p><h2>Validade das propostas</h2></div><span class="attention-count">{{ vencidos|length + vencendo|length }}</span></div>
+    {% if vencidos %}<h3 class="alert-group-title">Vencidos</h3><div class="alert-list">{% for o in vencidos %}<a class="alert-row alert-overdue" href="{{ url_for('main.orcamento_detalhe', orcamento_id=o.id) }}"><span><strong>{{ o.numero }}</strong><small>{{ o.cliente.nome_fantasia or o.cliente.nome }}</small></span><em>Venceu em {{ o.data_validade.strftime('%d/%m/%Y') }}</em></a>{% endfor %}</div>{% endif %}
+    {% if vencendo %}<h3 class="alert-group-title">Vencem nos próximos 7 dias</h3><div class="alert-list">{% for o in vencendo %}<a class="alert-row" href="{{ url_for('main.orcamento_detalhe', orcamento_id=o.id) }}"><span><strong>{{ o.numero }}</strong><small>{{ o.cliente.nome_fantasia or o.cliente.nome }}</small></span><em>{{ o.data_validade.strftime('%d/%m/%Y') }}</em></a>{% endfor %}</div>{% endif %}
+    {% if not vencidos and not vencendo %}<div class="empty-state compact-empty"><div class="empty-icon">✓</div><h3>Nenhuma validade próxima</h3><p>Não há propostas em aberto vencidas ou com vencimento nos próximos sete dias.</p></div>{% endif %}
+  </section>
+</div>
+
+<div class="commercial-grid commercial-bottom-grid">
+  <section class="content-card">
+    <div class="section-heading"><div><p class="eyebrow">PRÓXIMOS CONTATOS</p><h2>Ações de acompanhamento</h2></div></div>
+    {% if acompanhamentos_pendentes %}<div class="alert-list">{% for registro in acompanhamentos_pendentes %}<a class="alert-row followup-alert" href="{{ url_for('main.orcamento_detalhe', orcamento_id=registro.orcamento_id) }}"><span><strong>{{ registro.proxima_acao or 'Retomar contato' }}</strong><small>{{ registro.orcamento.numero }} · {{ registro.orcamento.cliente.nome_fantasia or registro.orcamento.cliente.nome }}</small></span><em class="{% if registro.data_proxima_acao < hoje %}overdue-text{% endif %}">{{ registro.data_proxima_acao.strftime('%d/%m/%Y') }}</em></a>{% endfor %}</div>{% else %}<div class="empty-state compact-empty"><div class="empty-icon">↗</div><h3>Nenhuma ação agendada</h3><p>Use o histórico de acompanhamento de cada orçamento para programar o próximo contato.</p></div>{% endif %}
+  </section>
+  <section class="content-card">
+    <div class="section-heading"><div><p class="eyebrow">MOVIMENTAÇÃO RECENTE</p><h2>Últimos orçamentos</h2></div><a class="text-link" href="{{ url_for('main.orcamentos_lista') }}">Ver lista →</a></div>
+    {% if recentes %}<div class="recent-commercial-list">{% for o in recentes %}<a href="{{ url_for('main.orcamento_detalhe', orcamento_id=o.id) }}"><span><strong>{{ o.numero }}</strong><small>{{ o.cliente.nome_fantasia or o.cliente.nome }}</small></span><span class="recent-commercial-value"><strong>{{ o.total|brl }}</strong><small class="status-pill status-{{ o.status|lower }}">{{ o.status_label }}</small></span></a>{% endfor %}</div>{% else %}<div class="empty-state compact-empty"><h3>Sem orçamentos registrados</h3><p>Crie um orçamento para começar a acompanhar as negociações.</p><a class="btn btn-primary" href="{{ url_for('main.orcamento_novo') }}">Criar orçamento</a></div>{% endif %}
+  </section>
+</div>
+{% endblock %}

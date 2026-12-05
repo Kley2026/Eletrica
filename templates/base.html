@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a">
+  <title>{% block title %}CRM Elétrico{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/catalogo.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/orcamentos.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/comercial.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{{ url_for('main.index') }}"><span class="brand-mark">CE</span><span><strong>CRM ELÉTRICO</strong><small>Orçamentos e propostas</small></span></a>
+      <nav class="main-nav" aria-label="Navegação principal">
+        <a href="{{ url_for('main.index') }}" class="{% if request.endpoint == 'main.index' %}active{% endif %}">Visão geral</a>
+        <a href="{{ url_for('main.clientes_lista') }}" class="{% if request.endpoint and request.endpoint.startswith('main.cliente') or request.endpoint == 'main.clientes_lista' %}active{% endif %}">Clientes</a>
+        <a href="{{ url_for('main.catalogo_lista') }}" class="{% if request.endpoint and request.endpoint.startswith('main.catalogo') %}active{% endif %}">Catálogo</a>
+        <a href="{{ url_for('main.produtos_lista') }}" class="{% if request.endpoint == 'main.produtos_lista' %}active{% endif %}">Produtos</a>
+        <a href="{{ url_for('main.servicos_lista') }}" class="{% if request.endpoint == 'main.servicos_lista' %}active{% endif %}">Serviços</a>
+        <a href="{{ url_for('main.orcamentos_lista') }}" class="{% if request.endpoint and request.endpoint.startswith('main.orcamento') or request.endpoint == 'main.orcamentos_lista' %}active{% endif %}">Orçamentos</a>
+        <a href="{{ url_for('main.propostas_lista') }}" class="{% if request.endpoint and request.endpoint.startswith('main.proposta') %}active{% endif %}">Propostas</a>
+      </nav>
+      <a class="topbar-label topbar-label-link {% if request.endpoint == 'main.gestao_comercial' %}active{% endif %}" href="{{ url_for('main.gestao_comercial') }}">Gestão comercial</a>
+    </div>
+  </header>
+  <main class="page-shell">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+    <footer class="footer">CRM Elétrico <span>•</span> Sistema local de gestão</footer>
+  </main>
+</body>
+</html>

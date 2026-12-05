@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} | CRM Elétrico{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">MATERIAIS E MÃO DE OBRA</p><h1>{{ titulo }}</h1><p class="page-subtitle">Organize produtos, materiais elétricos, serviços e preços para usar nos futuros orçamentos.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('main.catalogo_novo', tipo=active_tipo) if active_tipo else url_for('main.catalogo_novo') }}">＋ Novo item</a>
+</div>
+<section class="content-card">
+  <nav class="catalog-tabs" aria-label="Filtrar catálogo">
+    <a href="{{ url_for('main.catalogo_lista') }}" class="{{ 'selected' if not active_tipo else '' }}">Todos</a>
+    <a href="{{ url_for('main.produtos_lista') }}" class="{{ 'selected' if active_tipo == 'PRODUTO' else '' }}">Produtos</a>
+    <a href="{{ url_for('main.servicos_lista') }}" class="{{ 'selected' if active_tipo == 'SERVICO' else '' }}">Serviços</a>
+  </nav>
+  <form class="search-form catalog-search" method="get">
+    <div class="search-field"><span>⌕</span><input type="search" name="q" value="{{ busca }}" placeholder="Buscar por nome, código ou categoria..." aria-label="Buscar itens do catálogo"></div>
+    <select class="form-control status-filter" name="status" aria-label="Filtrar situação"><option value="" {{ 'selected' if not status else '' }}>Todas as situações</option><option value="ATIVO" {{ 'selected' if status == 'ATIVO' else '' }}>Ativos</option><option value="INATIVO" {{ 'selected' if status == 'INATIVO' else '' }}>Inativos</option></select>
+    <button class="btn btn-primary" type="submit">Buscar</button>
+    {% if busca or status %}<a class="btn btn-outline" href="{{ request.path }}">Limpar</a>{% endif %}
+  </form>
+  <div class="list-summary">{{ itens|length }} item(ns) encontrado(s)</div>
+  {% if itens %}
+  <div class="table-wrap"><table class="data-table catalog-table"><thead><tr><th>Item / Código</th><th>Tipo</th><th>Categoria</th><th>Unidade</th><th>Custo</th><th>Venda</th><th>Margem</th><th>Situação</th><th></th></tr></thead><tbody>
+    {% for item in itens %}
+    <tr>
+      <td><a class="table-primary" href="{{ url_for('main.catalogo_detalhe', item_id=item.id) }}">{{ item.nome }}</a><span class="table-secondary">{{ item.codigo or 'Sem código' }}</span></td>
+      <td><span class="type-pill {{ 'type-product' if item.tipo == 'PRODUTO' else 'type-service' }}">{{ item.tipo_label }}</span></td>
+      <td>{{ item.categoria or '—' }}</td><td>{{ item.unidade }}</td>
+      <td>{{ item.preco_custo|brl }}</td><td><strong class="price-highlight">{{ item.preco_venda|brl }}</strong></td>
+      <td>{{ item.margem_lucro|percentual }}</td>
+      <td><span class="status-pill {{ 'status-active' if item.ativo else 'status-inactive' }}">{{ 'Ativo' if item.ativo else 'Inativo' }}</span></td>
+      <td><a class="row-action" href="{{ url_for('main.catalogo_detalhe', item_id=item.id) }}">Detalhes →</a></td>
+    </tr>
+    {% endfor %}
+  </tbody></table></div>
+  {% else %}
+  <div class="empty-state"><span class="empty-icon">▦</span><h3>{% if busca or status %}Nenhum item encontrado{% else %}Seu catálogo ainda está vazio{% endif %}</h3><p>{% if busca or status %}Tente alterar os filtros ou limpar a busca.{% else %}Cadastre materiais elétricos e serviços para organizar os preços e preparar os próximos orçamentos.{% endif %}</p>{% if not busca and not status %}<a class="btn btn-primary" href="{{ url_for('main.catalogo_novo') }}">Cadastrar primeiro item</a>{% endif %}</div>
+  {% endif %}
+</section>
+{% endblock %}

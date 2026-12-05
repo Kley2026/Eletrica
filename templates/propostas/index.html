@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Propostas | CRM Elétrico{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">DOCUMENTOS COMERCIAIS</p><h1>Propostas comerciais</h1><p class="page-subtitle">Consulte e baixe os PDFs gerados a partir dos orçamentos.</p></div><a class="btn btn-outline" href="{{ url_for('main.orcamentos_lista') }}">Ver orçamentos</a></div>
+<section class="content-card">
+  {% if propostas %}
+  <div class="table-wrap"><table class="data-table"><thead><tr><th>Número da proposta</th><th>Orçamento</th><th>Cliente</th><th>Gerada em</th><th>Total atual do orçamento</th><th></th></tr></thead><tbody>
+  {% for proposta in propostas %}<tr><td><strong class="table-primary">{{ proposta.numero }}</strong></td><td><a class="table-primary" href="{{ url_for('main.orcamento_detalhe', orcamento_id=proposta.orcamento_id) }}">{{ proposta.orcamento.numero }}</a></td><td>{{ proposta.orcamento.cliente.nome_fantasia or proposta.orcamento.cliente.nome }}</td><td>{{ proposta.gerada_em.strftime('%d/%m/%Y %H:%M') }}</td><td class="money-cell">{{ proposta.orcamento.total|brl }}</td><td><a class="btn btn-outline btn-small" href="{{ url_for('main.proposta_pdf', proposta_id=proposta.id) }}">Baixar PDF</a></td></tr>{% endfor %}
+  </tbody></table></div>
+  <p class="field-hint">Cada PDF salvo mantém o conteúdo da versão gerada. O valor mostrado nesta lista corresponde ao orçamento atualmente cadastrado.</p>
+  {% else %}<div class="empty-state"><div class="empty-icon">▤</div><h3>Nenhuma proposta gerada</h3><p>Abra um orçamento e use “Gerar proposta em PDF” para criar o primeiro documento.</p><a class="btn btn-primary" href="{{ url_for('main.orcamentos_lista') }}">Abrir orçamentos</a></div>{% endif %}
+</section>
+{% endblock %}

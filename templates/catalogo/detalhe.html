@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ item.nome }} | Catálogo | CRM Elétrico{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">DETALHES DO CATÁLOGO · {{ item.tipo_label|upper }}</p><h1>{{ item.nome }}</h1><p class="page-subtitle">{% if item.codigo %}Código: {{ item.codigo }} · {% endif %}{{ item.categoria or 'Sem categoria' }}</p></div><div class="heading-actions"><a class="btn btn-outline" href="{{ url_for('main.catalogo_lista') }}">Voltar ao catálogo</a><a class="btn btn-primary" href="{{ url_for('main.catalogo_editar', item_id=item.id) }}">Editar item</a></div></div>
+<div class="details-layout"><section class="content-card"><div class="section-heading"><div><p class="eyebrow">INFORMAÇÕES DO ITEM</p><h2>Dados cadastrados</h2></div><span class="status-pill {{ 'status-active' if item.ativo else 'status-inactive' }}">{{ 'Ativo' if item.ativo else 'Inativo' }}</span></div>
+  <div class="details-grid">
+    <div class="detail-item"><span>Tipo</span><strong>{{ item.tipo_label }}</strong></div>
+    <div class="detail-item"><span>Código / Referência</span><strong>{{ item.codigo or '—' }}</strong></div>
+    <div class="detail-item"><span>Categoria</span><strong>{{ item.categoria or '—' }}</strong></div>
+    <div class="detail-item"><span>Unidade de medida</span><strong>{{ item.unidade }}</strong></div>
+    <div class="detail-item"><span>Preço de custo</span><strong>{{ item.preco_custo|brl }}</strong></div>
+    <div class="detail-item"><span>Preço de venda</span><strong>{{ item.preco_venda|brl }}</strong></div>
+    <div class="detail-item"><span>Lucro bruto por unidade</span><strong>{{ item.lucro_bruto|brl }}</strong></div>
+    <div class="detail-item"><span>Margem sobre a venda</span><strong>{{ item.margem_lucro|percentual }}</strong></div>
+    <div class="detail-item detail-wide"><span>Descrição</span><strong class="observations">{{ item.descricao or 'Nenhuma descrição complementar.' }}</strong></div>
+  </div>
+</section>
+<aside class="content-card side-card"><p class="eyebrow">AÇÕES</p><h3>Gerenciar item</h3><p class="side-copy">Mantenha os preços, a descrição e a situação do cadastro atualizados.</p><a class="btn btn-primary btn-full" href="{{ url_for('main.catalogo_editar', item_id=item.id) }}">Editar item</a><form method="post" action="{{ url_for('main.catalogo_excluir', item_id=item.id) }}" onsubmit="return confirm('Deseja realmente excluir este item do catálogo?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger btn-full" type="submit">Excluir item</button></form><p class="danger-note">A exclusão remove o cadastro do catálogo.</p></aside></div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Clientes | CRM Elétrico{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">GESTÃO DE CONTATOS</p><h1>Clientes</h1><p class="page-subtitle">Cadastre e mantenha os dados dos seus clientes organizados.</p></div><a class="btn btn-primary" href="{{ url_for('main.cliente_novo') }}">＋ Novo cliente</a></div>
+<section class="content-card">
+  <form class="search-form" method="get" action="{{ url_for('main.clientes_lista') }}"><div class="search-field"><span>⌕</span><input type="search" name="q" value="{{ busca }}" placeholder="Buscar por nome, CPF/CNPJ, e-mail ou cidade..." aria-label="Buscar clientes"></div><button class="btn btn-primary" type="submit">Buscar</button>{% if busca %}<a class="btn btn-outline" href="{{ url_for('main.clientes_lista') }}">Limpar</a>{% endif %}</form>
+  <div class="list-summary">{{ clientes|length }} cliente(s) encontrado(s)</div>
+  {% if clientes %}<div class="table-wrap"><table class="data-table"><thead><tr><th>Nome / Razão social</th><th>Tipo</th><th>CPF / CNPJ</th><th>Contato</th><th>Cidade</th><th></th></tr></thead><tbody>
+  {% for cliente in clientes %}<tr><td><a class="table-primary" href="{{ url_for('main.cliente_detalhe', cliente_id=cliente.id) }}">{{ cliente.nome }}</a>{% if cliente.nome_fantasia %}<span class="table-secondary">{{ cliente.nome_fantasia }}</span>{% endif %}</td><td><span class="type-pill">{{ 'PJ' if cliente.tipo_pessoa == 'PJ' else 'PF' }}</span></td><td>{{ cliente.documento or '—' }}</td><td>{{ cliente.telefone or cliente.whatsapp or cliente.email or '—' }}</td><td>{{ cliente.cidade or '—' }}{% if cliente.estado %}/{{ cliente.estado }}{% endif %}</td><td><a class="row-action" href="{{ url_for('main.cliente_detalhe', cliente_id=cliente.id) }}">Detalhes →</a></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-state"><span class="empty-icon">⌕</span><h3>{% if busca %}Nenhum resultado encontrado{% else %}Nenhum cliente cadastrado{% endif %}</h3><p>{% if busca %}Tente buscar por outro termo ou limpe o filtro.{% else %}Adicione seu primeiro cliente para começar.{% endif %}</p>{% if not busca %}<a class="btn btn-primary" href="{{ url_for('main.cliente_novo') }}">Cadastrar cliente</a>{% endif %}</div>{% endif %}
+</section>
+{% endblock %}
